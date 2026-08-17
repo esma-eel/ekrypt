@@ -1,0 +1,270 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ekrypt :: Cyber-Minimalist Cryptographic Terminal</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1" rel="stylesheet" />
+    <!-- HUD CSS -->
+    <link rel="stylesheet" href="{% static 'css/hud.css' %}">
+</head>
+<body>
+    <!-- Scanline CRT Overlay -->
+    <div class="crt-overlay"></div>
+
+    <!-- Header Navigation -->
+    <header class="ekrypt-header">
+        <a href="/" class="logo-group">
+            <div class="logo-badge">E</div>
+            <div>
+                <span class="logo-text">EKRYPT</span>
+                <span class="logo-tag">v2.0_LIVE</span>
+            </div>
+        </a>
+
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <div class="status-pill">
+                <span class="status-dot"></span>
+                <span>CORE_ENGINE :: ONLINE</span>
+            </div>
+            <button class="hud-btn" style="padding: 4px 10px; font-size: 10px;" onclick="toggleHelpModal()">
+                <span class="material-symbols-outlined" style="font-size: 14px;">help</span>
+                <span>MANUAL</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main HUD Workspace -->
+    <main class="hud-layout">
+        <!-- Left Column: Category Mode List Selector & Details -->
+        <aside class="dial-dock hud-panel chiseled-corner">
+            <div class="dock-title">
+                <span>[MODE SELECTOR]</span>
+                <span class="dock-serial">PORT_01</span>
+            </div>
+
+            <!-- Left Mode List Container -->
+            <div class="hud-list-container" id="mode-list-container" style="flex: none;"></div>
+
+            <!-- Algorithm Description & Specs -->
+            <div id="algo-info-display" style="width: 100%; margin-top: auto;"></div>
+        </aside>
+
+        <!-- Center Column: Dual I/O Terminals & Live Control -->
+        <section class="workspace-center">
+            <!-- Top Control Bar -->
+            <div class="control-toolbar hud-panel">
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <!-- Format switch -->
+                    <div class="segmented-group">
+                        <button class="seg-btn active" id="btn-mode-encrypt" onclick="setModeDirection(false)">ENCRYPT / HASH</button>
+                        <button class="seg-btn" id="btn-mode-decrypt" onclick="setModeDirection(true)">DECRYPT / DECODE</button>
+                    </div>
+
+                    <!-- Realtime live switch -->
+                    <div class="switch-group" onclick="toggleRealtime()">
+                        <span>REAL-TIME STREAM</span>
+                        <div class="toggle-switch on" id="toggle-realtime-switch">
+                            <div class="toggle-thumb"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick actions -->
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <button class="hud-btn" style="padding: 4px 12px; font-size: 10px;" onclick="swapTerminals()" title="Swap Output into Input">
+                        <span class="material-symbols-outlined" style="font-size: 13px;">swap_horiz</span>
+                        <span>SWAP</span>
+                    </button>
+                    <button class="hud-btn" style="padding: 4px 12px; font-size: 10px;" onclick="clearTerminals()">
+                        <span class="material-symbols-outlined" style="font-size: 13px;">clear_all</span>
+                        <span>CLEAR</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Parameter Configuration Drawer (Shift offset, Key, etc.) -->
+            <div class="param-drawer" id="param-config-drawer"></div>
+
+            <!-- Dual Split Terminals -->
+            <div class="terminals-grid">
+                <!-- Input Terminal -->
+                <div class="terminal-box hud-panel-bright">
+                    <div class="terminal-header">
+                        <div class="terminal-tag">
+                            <span class="material-symbols-outlined" style="font-size: 14px; color: var(--neon-green);">terminal</span>
+                            <span>INPUT_BUFFER</span>
+                        </div>
+                        <div class="terminal-actions">
+                            <button class="term-btn" onclick="pasteInput()" title="Paste from clipboard">PASTE</button>
+                            <button class="term-btn" onclick="loadSampleText()" title="Load sample cryptographic text">SAMPLE</button>
+                        </div>
+                    </div>
+
+                    <textarea id="terminal-input-textarea" class="terminal-textarea" 
+                              placeholder=">> ENTER DATA STRING TO PROCESS...&#10;>> INPUT IS CONVERTED INSTANTLY IN REAL-TIME" 
+                              spellcheck="false" autofocus></textarea>
+
+                    <div class="terminal-footer">
+                        <span id="input-char-count">0 CHARS | 0 BYTES</span>
+                        <span>RAW_STREAM</span>
+                    </div>
+                </div>
+
+                <!-- Output Terminal -->
+                <div class="terminal-box hud-panel">
+                    <div class="scanning-bar" id="terminal-scan-bar"></div>
+                    <div class="terminal-header">
+                        <div class="terminal-tag">
+                            <span class="material-symbols-outlined" style="font-size: 14px; color: var(--text-bright);">lock_open_right</span>
+                            <span>CRYPTO_OUTPUT</span>
+                        </div>
+                        <div class="terminal-actions">
+                            <button class="term-btn" id="btn-copy-output" onclick="copyOutput()">COPY</button>
+                        </div>
+                    </div>
+
+                    <div id="terminal-output-text" class="terminal-output">
+                        <span style="color: var(--text-dim);">[AWAITING_INPUT_STREAM...]<br/>&gt;&gt; Select algorithm from list and type on the left terminal.</span>
+                    </div>
+
+                    <div class="terminal-footer">
+                        <span id="output-char-count">0 CHARS | 0 BYTES</span>
+                        <span id="active-algo-badge" style="color: var(--neon-green);">SHA-256</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Action Row -->
+            <div class="bottom-action-bar">
+                <div style="font-size: 11px; color: var(--text-muted); display: flex; align-items: center; gap: 8px;">
+                    <span class="material-symbols-outlined" style="font-size: 14px; color: var(--neon-green);">bolt</span>
+                    <span>SUB-MILLISECOND PURE JS CLIENT ENGINE</span>
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button class="hud-btn hud-btn-primary chiseled-btn" onclick="copyOutput()">
+                        <span class="material-symbols-outlined" style="font-size: 14px;">content_copy</span>
+                        <span>[COPY RESULT]</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Column: Algorithm List Selector -->
+        <aside class="dial-dock hud-panel chiseled-corner">
+            <div class="dock-title">
+                <span>[SELECT ALGORITHM]</span>
+                <span class="dock-serial">PORT_02</span>
+            </div>
+
+            <!-- Algorithm List Container (matching screenshot 3) -->
+            <div class="hud-list-container" id="algorithm-list-container"></div>
+        </aside>
+    </main>
+
+    <!-- Footer -->
+    <footer class="ekrypt-footer">
+        <div>&copy; 2026 EKRYPT :: NEURAL_PROTOCOL_V2</div>
+        <div style="display: flex; gap: 16px;">
+            <span>STATUS: SYNCHRONIZED</span>
+            <span>GRID: ACTIVE</span>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="{% static 'js/crypto_engine.js' %}"></script>
+    <script src="{% static 'js/dials.js' %}"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            EkryptDials.init();
+
+            const inputArea = document.getElementById('terminal-input-textarea');
+            inputArea.addEventListener('input', function(e) {
+                EkryptDials.setInput(e.target.value);
+            });
+
+            EkryptDials.subscribe(function(state) {
+                const badge = document.getElementById('active-algo-badge');
+                if (badge) badge.textContent = `${state.category.toUpperCase()} :: ${state.algorithm}`;
+            });
+        });
+
+        function setModeDirection(isDecrypt) {
+            EkryptDials.toggleDecrypt(isDecrypt);
+            document.getElementById('btn-mode-encrypt').classList.toggle('active', !isDecrypt);
+            document.getElementById('btn-mode-decrypt').classList.toggle('active', isDecrypt);
+        }
+
+        function toggleRealtime() {
+            const state = EkryptDials.getState();
+            state.isRealtime = !state.isRealtime;
+            const toggleElem = document.getElementById('toggle-realtime-switch');
+            if (toggleElem) {
+                toggleElem.classList.toggle('on', state.isRealtime);
+            }
+            if (state.isRealtime) {
+                EkryptDials.triggerLiveProcessing();
+            }
+        }
+
+        function copyOutput() {
+            const state = EkryptDials.getState();
+            if (!state.output) return;
+            navigator.clipboard.writeText(state.output).then(() => {
+                const btn = document.getElementById('btn-copy-output');
+                if (btn) {
+                    const orig = btn.textContent;
+                    btn.textContent = 'COPIED!';
+                    btn.style.color = '#00ff41';
+                    setTimeout(() => {
+                        btn.textContent = orig;
+                        btn.style.color = '';
+                    }, 1200);
+                }
+            });
+        }
+
+        function pasteInput() {
+            navigator.clipboard.readText().then(text => {
+                const inputArea = document.getElementById('terminal-input-textarea');
+                inputArea.value = text;
+                EkryptDials.setInput(text);
+            }).catch(() => {
+                alert('Clipboard permission needed to paste.');
+            });
+        }
+
+        function clearTerminals() {
+            const inputArea = document.getElementById('terminal-input-textarea');
+            inputArea.value = '';
+            EkryptDials.setInput('');
+        }
+
+        function swapTerminals() {
+            const state = EkryptDials.getState();
+            if (!state.output) return;
+            const inputArea = document.getElementById('terminal-input-textarea');
+            inputArea.value = state.output;
+            EkryptDials.setInput(state.output);
+            setModeDirection(!state.isDecrypt);
+        }
+
+        function loadSampleText() {
+            const sample = "The quick brown fox jumps over the lazy dog. Neural Protocol 0x889F";
+            const inputArea = document.getElementById('terminal-input-textarea');
+            inputArea.value = sample;
+            EkryptDials.setInput(sample);
+        }
+
+        function toggleHelpModal() {
+            alert("ekrypt v2.0 Manual:\n\n1. Left Panel [MODE SELECTOR]: Select category (Hashes, Ciphers, Encoders).\n2. Right Panel [SELECT ALGORITHM]: Click algorithm (MD5, SHA-256, Caesar, AES, Base64, etc.).\n3. Input Terminal: Type or paste plain/cipher text to watch live conversion output in real time.\n4. Parameter Drawer: Appears automatically for configurable ciphers (Caesar shift, Vigenère key, XOR key).");
+        }
+    </script>
+</body>
+</html>
