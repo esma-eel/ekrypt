@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: ekrypt
+    runtime: docker
+    plan: free
+    region: oregon
+    envVars:
+      - key: DEBUG
+        value: "false"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: PORT
+        value: "10000"
