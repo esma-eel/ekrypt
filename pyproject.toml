@@ -1,0 +1,12 @@
+[project]
+name = "ekrypt"
+version = "0.1.0"
+description = "ekrypt - High-fidelity Cyber-Minimalist Cryptography and Encoding Terminal"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "django>=5.0,<6.0",
+    "gunicorn>=23.0.0",
+    "whitenoise>=6.8.2",
+]
+
