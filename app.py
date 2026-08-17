@@ -11,7 +11,10 @@ from django.urls import path
 BASE_DIR = Path(__file__).resolve().parent
 
 # Check if debug mode
-IS_DEBUG = os.environ.get("DEBUG", "True").lower() in ("true", "1", "t")
+IS_DEBUG = os.environ.get("DEBUG", "False").lower() in ("true", "1", "t")
+
+# Ensure staticfiles directory exists to prevent WhiteNoise startup warnings/errors
+(BASE_DIR / "staticfiles").mkdir(parents=True, exist_ok=True)
 
 # Configure single-file Django settings
 if not settings.configured:
@@ -52,12 +55,13 @@ if not settings.configured:
             str(BASE_DIR / "static"),
         ],
         STATIC_ROOT=str(BASE_DIR / "staticfiles"),
+        WHITENOISE_MANIFEST_STRICT=False,
         STORAGES={
             "default": {
                 "BACKEND": "django.core.files.storage.FileSystemStorage",
             },
             "staticfiles": {
-                "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage" if not IS_DEBUG else "django.contrib.staticfiles.storage.StaticFilesStorage",
+                "BACKEND": "whitenoise.storage.CompressedStaticFilesStorage",
             },
         },
     )
